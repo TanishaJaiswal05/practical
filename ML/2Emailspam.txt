@@ -1,0 +1,47 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+# Load dataset
+df = pd.read_csv("emails.csv")
+
+# Remove unnecessary column and missing values
+df.dropna(inplace=True)
+df.drop("Email No.", axis=1, inplace=True)
+
+# Split input and output
+X = df.drop("Prediction", axis=1)
+y = df["Prediction"]
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42
+)
+
+# Scale data
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+
+# KNN Model
+knn = KNeighborsClassifier(n_neighbors=7)
+knn.fit(X_train, y_train)
+p1 = knn.predict(X_test)
+
+# SVM Model
+svm = SVC(C=1)
+svm.fit(X_train, y_train)
+p2 = svm.predict(X_test)
+
+# Display results
+print("KNN Accuracy:", accuracy_score(y_test, p1))
+print("KNN Confusion Matrix:")
+print(confusion_matrix(y_test, p1))
+
+print("SVM Accuracy:", accuracy_score(y_test, p2))
+print("SVM Confusion Matrix:")
+print(confusion_matrix(y_test, p2))
+\

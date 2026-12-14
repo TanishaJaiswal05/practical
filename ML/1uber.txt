@@ -1,0 +1,133 @@
+# Assignment 1: Uber Ride Fare Prediction
+
+# 1. Import libraries
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score, mean_squared_error
+
+# 2. Load dataset
+df = pd.read_csv("uber.csv") 
+
+print("First five rows:")
+print(df.head())
+
+print("\nDataset Information:")
+print(df.info())
+
+# 3. Preprocessing
+df.drop(['Unnamed: 0', 'key'], axis=1,
+        inplace=True, errors='ignore')
+
+df['pickup_datetime'] = pd.to_datetime(
+    df['pickup_datetime'], errors='coerce'
+)
+
+df.dropna(inplace=True)
+
+# Extract date and time features
+df['hour'] = df['pickup_datetime'].dt.hour
+df['day'] = df['pickup_datetime'].dt.day
+df['month'] = df['pickup_datetime'].dt.month
+df['year'] = df['pickup_datetime'].dt.year
+
+# Remove original datetime column
+df.drop('pickup_datetime', axis=1, inplace=True)
+
+# Remove invalid fare and passenger values
+df = df[
+    (df['fare_amount'] > 0) &
+    (df['passenger_count'] > 0)
+]
+
+# 4. Identify and handle outliers
+Q1 = df['fare_amount'].quantile(0.25)
+Q3 = df['fare_amount'].quantile(0.75)
+
+IQR = Q3 - Q1
+
+lower = Q1 - 1.5 * IQR
+upper = Q3 + 1.5 * IQR
+
+df['fare_amount'] = df['fare_amount'].clip(lower, upper)
+
+print("\nOutliers handled successfully")
+
+# 5. Check correlation
+plt.figure(figsize=(10, 6))
+
+sns.heatmap(
+    df.corr(numeric_only=True),
+    annot=True,
+    cmap='coolwarm'
+)
+
+plt.title("Correlation Heatmap")
+plt.show()
+
+# 6. Select input and output
+X = df.drop('fare_amount', axis=1)
+y = df['fare_amount']
+
+# 7. Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.33, random_state=42
+)
+
+print("\nTraining and testing data created")
+
+# 8. Linear Regression
+lr = LinearRegression()
+
+lr.fit(X_train, y_train)
+
+pred1 = lr.predict(X_test)
+
+# 9. Random Forest Regression
+rf = RandomForestRegressor(
+    n_estimators=100,
+    random_state=42
+)
+
+rf.fit(X_train, y_train)
+
+pred2 = rf.predict(X_test)
+
+# 10. Evaluate Linear Regression
+print("\nLinear Regression Results")
+
+print("R2 Score:",
+      r2_score(y_test, pred1))
+
+print("RMSE:",
+      np.sqrt(mean_squared_error(y_test, pred1)))
+
+# 11. Evaluate Random Forest
+print("\nRandom Forest Results")
+
+print("R2 Score:",
+      r2_score(y_test, pred2))
+
+print("RMSE:",
+      np.sqrt(mean_squared_error(y_test, pred2)))
+
+# 12. Compare both models
+results = pd.DataFrame({
+    'Model': ['Linear Regression', 'Random Forest'],
+    'R2 Score': [
+        r2_score(y_test, pred1),
+        r2_score(y_test, pred2)
+    ],
+    'RMSE': [
+        np.sqrt(mean_squared_error(y_test, pred1)),
+        np.sqrt(mean_squared_error(y_test, pred2))
+    ]
+})
+
+print("\nModel Comparison:")
+print(results)

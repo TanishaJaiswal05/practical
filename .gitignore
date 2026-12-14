@@ -1,0 +1,10 @@
+# Tool/runtime files
+.github/modernize/.runtime/
+
+# Compiled binaries
+*.o
+*.exe
+
+# Python
+__pycache__/
+*.pyc
